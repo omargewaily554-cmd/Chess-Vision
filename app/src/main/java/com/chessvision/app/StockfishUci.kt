@@ -26,7 +26,7 @@ class StockfishUci(private val context: Context) {
             send("isready")
             readUntil(reader, "readyok", 3000)
             send("position fen $fen")
-            send("go movetime \${moveTimeMs.coerceIn(100, 2500)}")
+            send("go movetime ${moveTimeMs.coerceIn(100, 2500)}")
             var best: String? = null
             var score: String? = null
             var depth: Int? = null
@@ -37,8 +37,8 @@ class StockfishUci(private val context: Context) {
                     Regex("""\bdepth (\d+)""").find(line)?.groupValues?.get(1)?.toIntOrNull()?.let { depth = it }
                     val cp = Regex("""\bscore cp (-?\d+)""").find(line)?.groupValues?.get(1)
                     val mate = Regex("""\bscore mate (-?\d+)""").find(line)?.groupValues?.get(1)
-                    if (cp != null) score = "تقييم المحرك: \${cp.toInt() / 100.0}"
-                    if (mate != null) score = "كش مات خلال \${mate} نقلة"
+                    if (cp != null) score = "تقييم المحرك: ${cp.toInt() / 100.0}"
+                    if (mate != null) score = "كش مات خلال ${mate} نقلة"
                 }
                 if (line.startsWith("bestmove ")) {
                     best = line.split(Regex("\\s+")).getOrNull(1)?.takeUnless { it == "(none)" }
