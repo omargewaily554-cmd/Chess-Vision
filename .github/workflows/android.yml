@@ -10,6 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check out Stockfish source
+        uses: actions/checkout@v4
+        with:
+          repository: official-stockfish/Stockfish
+          path: stockfish-src
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -17,6 +22,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install Android NDK
+        run: |
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          echo "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin" >> "$GITHUB_PATH"
+      - name: Build Stockfish for Android arm64
+        working-directory: stockfish-src/src
+        run: |
+          make net
+          make -j2 build ARCH=armv8 COMP=ndk
+          mkdir -p ../../app/src/main/assets
+          cp stockfish ../../app/src/main/assets/stockfish
+          cp ../COPYING ../../app/src/main/assets/STOCKFISH_LICENSE.txt
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
       - name: Build debug APK
