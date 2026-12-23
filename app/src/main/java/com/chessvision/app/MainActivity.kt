@@ -136,9 +136,9 @@ class MainActivity : Activity() {
         try {
             position = ChessPosition.parse(fenInput.text.toString())
             renderBoard()
-            status.text = "تم الفحص • FEN صحيح • الدور على \${if (position.whiteToMove) "الأبيض" else "الأسود"}"
+            status.text = "تم الفحص • FEN صحيح • الدور على ${if (position.whiteToMove) "الأبيض" else "الأسود"}"
         } catch (e: Exception) {
-            status.text = "خطأ في الوضعية: \${e.message ?: "FEN غير صالح"}"
+            status.text = "خطأ في الوضعية: ${e.message ?: "FEN غير صالح"}"
         }
     }
 
@@ -169,7 +169,7 @@ class MainActivity : Activity() {
                 engine.installBundledEngine()
                 val result = engine.analyse(snapshot.toFen(), 1200)
                 runOnUiThread {
-                    status.text = "أفضل نقلة: \${result.bestMove ?: "غير متاحة"} • \${result.evaluation ?: ""} • عمق \${result.depth ?: "—"}"
+                    status.text = "أفضل نقلة: ${result.bestMove ?: "غير متاحة"} • ${result.evaluation ?: ""} • عمق ${result.depth ?: "—"}"
                     engineButton.isEnabled = true
                 }
             } catch (e: Exception) {
