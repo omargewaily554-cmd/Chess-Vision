@@ -1,43 +1,32 @@
-# ChessVision
+# Chess Vision — restored Android project (v0.6.0)
 
-Android chessboard analysis project. This is a reconstruction of the previously discussed project requirements, not a claim that every feature is already complete.
+Native Kotlin + Jetpack Compose Android application, restored from the most capable recoverable project snapshot.
 
-## Restored product requirements
+## Restored features
+- Native Android app with a newspaper/editorial paper-and-ink interface.
+- FEN input and chessboard preview.
+- FEN structural validation before engine input.
+- Stockfish UCI integration with a bounded 1.8-second search target.
+- Best-move display and arrow rendered on the board.
+- Centipawn evaluation formatted as pawn units and mate scores shown as distance.
+- User-started foreground analysis service with a persistent notification and stop action.
+- Analysis can continue while the user switches apps; the last result is stored locally.
+- GitHub Actions downloads the official Stockfish Android ARM64 build and packages a debug APK.
 
-- Detect chessboards from Chess.com and Lichess screens and imported screenshots.
-- Recognize pieces and squares across common board themes and piece sets.
-- Determine board orientation. The original convention: rank 1 at the bottom means White perspective; rank 8 at the bottom means Black perspective.
-- Infer side to move automatically where possible by reconstructing a preceding legal position; provide a correction when confidence is low.
-- Integrate Stockfish UCI and return legal best moves, a best-move arrow, principal variation and evaluation bar.
-- Display "تم الفحص" over the board after successful recognition.
-- Target a complete detect-and-analyse cycle under 3 seconds on the target Android device; measure rather than assume.
-- Use a dark newspaper/editorial interface.
-- Support Android overlay/background operation only where permissions and target-app policies allow it.
-- Benchmark at least 1,000 varied puzzle positions, stratified by difficulty and board theme. Report recognition accuracy, top-1/top-3 move match, invalid-position rate and latency separately.
-- Keep analysis separate from live competitive play and respect platform rules.
+## Not yet implemented
+- Automatic screenshot capture and chessboard detection.
+- Piece recognition and screenshot-to-FEN conversion.
+- Automatic board orientation detection from screen coordinates.
+- Automatic side-to-move inference from recent moves.
+- Floating overlay over Chess.com/Lichess.
+- PGN import and move-history reconstruction.
+- The 1,000-puzzle recognition/accuracy benchmark.
+- Verified end-to-end latency below 3 seconds on the target phone.
 
-## Current implementation status
-
-| Capability | Status |
-|---|---|
-| Android/Kotlin project structure | Added |
-| Dark editorial interface | Basic version added |
-| FEN parsing and board rendering | Added |
-| Manual board orientation switch | Added |
-| Screenshot file picker | Added; image recognition is not implemented |
-| Automatic board/piece recognition | Not implemented |
-| Automatic side-to-move inference | Not implemented |
-| Stockfish UCI adapter | Added; compatible Android engine binary is not bundled |
-| Move arrows, evaluation bar and principal variation | Not implemented |
-| Background/overlay capture | Not implemented |
-| 1,000-position benchmark | Not run |
-| Under-3-second end-to-end target | Not measured |
-| APK artifact | Awaiting a successful GitHub Actions build |
+These features are not simulated. They require a validated recognition model and a labeled test corpus.
 
 ## Build
+GitHub Actions builds a debug APK and uploads an artifact named ChessVision-debug-apk. The build fetches the official Stockfish Android ARM64 release and includes its NNUE files and license notice.
 
-GitHub Actions is configured to build a debug APK and upload an artifact named ChessVision-debug-apk when a workflow run succeeds.
-
-## Accuracy note
-
-Importing a screenshot is not the same as recognizing its board. The app does not claim to read Chess.com/Lichess pieces until a validated vision pipeline is integrated. It also does not display engine analysis unless a compatible Stockfish executable is bundled and successfully launched.
+## Intended use
+The app is for training positions and post-game review, not live hints during competitive games.
