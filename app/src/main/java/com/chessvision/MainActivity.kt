@@ -113,7 +113,7 @@ private fun ChessVisionScreen() {
                 }
                 ChessBoard(fen = fen, bestMove = bestMove)
                 if (bestMove != null) {
-                    Text("السهم يوضح النقلة المقترحة: \${bestMove.take(2)} ← \${bestMove.substring(2, 4)}",
+                    Text("السهم يوضح النقلة المقترحة: ${bestMove.take(2)} ← ${bestMove.substring(2, 4)}",
                         color = Muted, fontSize = 12.sp)
                 }
                 Text("وضعية الرقعة (FEN)", fontWeight = FontWeight.SemiBold, color = Ink)
