@@ -7,11 +7,7 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.util.concurrent.TimeUnit
 
-/**
- * UCI adapter. Place a compatible Android Stockfish executable at
- * app/src/main/assets/stockfish before enabling engine analysis.
- * The app reports the engine as unavailable if the binary is absent.
- */
+/** UCI adapter. A compatible Android Stockfish executable must be bundled as app/src/main/assets/stockfish. */
 class StockfishUci(private val context: Context) {
     data class Result(val bestMove: String?, val evaluation: String?, val depth: Int?)
 
@@ -30,7 +26,7 @@ class StockfishUci(private val context: Context) {
             send("isready")
             readUntil(reader, "readyok", 3000)
             send("position fen $fen")
-            send("go movetime ${moveTimeMs.coerceIn(100, 2500)}")
+            send("go movetime \${moveTimeMs.coerceIn(100, 2500)}")
             var best: String? = null
             var score: String? = null
             var depth: Int? = null
@@ -41,8 +37,8 @@ class StockfishUci(private val context: Context) {
                     Regex("""\bdepth (\d+)""").find(line)?.groupValues?.get(1)?.toIntOrNull()?.let { depth = it }
                     val cp = Regex("""\bscore cp (-?\d+)""").find(line)?.groupValues?.get(1)
                     val mate = Regex("""\bscore mate (-?\d+)""").find(line)?.groupValues?.get(1)
-                    if (cp != null) score = "تقييم المحرك: ${cp.toInt() / 100.0}"
-                    if (mate != null) score = "كش مات خلال $mate نقلة"
+                    if (cp != null) score = "تقييم المحرك: \${cp.toInt() / 100.0}"
+                    if (mate != null) score = "كش مات خلال \${mate} نقلة"
                 }
                 if (line.startsWith("bestmove ")) {
                     best = line.split(Regex("\\s+")).getOrNull(1)?.takeUnless { it == "(none)" }
