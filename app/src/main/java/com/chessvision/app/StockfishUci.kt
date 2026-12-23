@@ -7,30 +7,33 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.util.concurrent.TimeUnit
 
-/** UCI adapter. A compatible Android Stockfish executable must be bundled as app/src/main/assets/stockfish. */
+/** Runs the arm64 Stockfish executable extracted by Android into nativeLibraryDir. */
 class StockfishUci(private val context: Context) {
     data class Result(val bestMove: String?, val evaluation: String?, val depth: Int?)
 
-    fun isInstalled(): Boolean = File(context.filesDir, "stockfish").let { it.exists() && it.canExecute() }
+    private fun executable() = File(context.applicationInfo.nativeLibraryDir, "libstockfish.so")
+    fun isInstalled(): Boolean = executable().let { it.exists() && it.canExecute() }
 
     fun analyse(fen: String, moveTimeMs: Int = 1200): Result {
-        val executable = File(context.filesDir, "stockfish")
-        check(executable.exists() && executable.canExecute()) { "محرك Stockfish غير موجود في هذه النسخة" }
-        val process = ProcessBuilder(executable.absolutePath).redirectErrorStream(true).start()
+        val binary = executable()
+        check(binary.exists() && binary.canExecute()) { "محرك Stockfish غير موجود في هذه النسخة" }
+        val process = ProcessBuilder(binary.absolutePath).redirectErrorStream(true).start()
         val writer = OutputStreamWriter(process.outputStream)
         val reader = BufferedReader(InputStreamReader(process.inputStream))
         fun send(command: String) { writer.write(command + "\n"); writer.flush() }
         try {
             send("uci")
-            readUntil(reader, "uciok", 3000)
+            readUntil(reader, "uciok", 5000)
             send("isready")
-            readUntil(reader, "readyok", 3000)
+            readUntil(reader, "readyok", 5000)
+            send("setoption name Threads value 2")
+            send("setoption name Hash value 96")
             send("position fen $fen")
             send("go movetime ${moveTimeMs.coerceIn(100, 2500)}")
             var best: String? = null
             var score: String? = null
             var depth: Int? = null
-            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(moveTimeMs + 4000L)
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(moveTimeMs + 5000L)
             while (System.nanoTime() < deadline) {
                 val line = reader.readLine() ?: break
                 if (line.startsWith("info ")) {
@@ -62,12 +65,5 @@ class StockfishUci(private val context: Context) {
             } else Thread.sleep(10)
         }
         error("انتهت مهلة تهيئة Stockfish")
-    }
-
-    fun installBundledEngine() {
-        val target = File(context.filesDir, "stockfish")
-        val source = runCatching { context.assets.open("stockfish") }.getOrNull() ?: return
-        source.use { input -> target.outputStream().use { output -> input.copyTo(output) } }
-        target.setExecutable(true, true)
     }
 }
