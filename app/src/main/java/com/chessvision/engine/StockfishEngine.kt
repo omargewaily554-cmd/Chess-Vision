@@ -65,7 +65,7 @@ object StockfishEngine {
             readUntil("readyok", 5000)
             send("setoption name Threads value 2")
             send("setoption name Hash value 96")
-            send("position fen \${fen.trim()}")
+            send("position fen ${fen.trim()}")
             send("go movetime 1800")
             val output = readUntil("bestmove", 9000)
             send("quit")
@@ -84,19 +84,19 @@ object StockfishEngine {
                             val raw = parts[i + 2].toIntOrNull()
                             raw?.let { String.format(java.util.Locale.US, "%.2f", it / 100.0) + " بيدق" } ?: "غير متاح"
                         }
-                        "mate" -> "مات في \${parts[i + 2]} نقلة"
+                        "mate" -> "مات في ${parts[i + 2]} نقلة"
                         else -> "غير متاح"
                     }
                 } else null
             } ?: "غير متاح"
             val depth = info?.let { Regex("""\bdepth (\d+)""").find(it)?.groupValues?.get(1) }
                 ?: "غير معروف"
-            "أفضل نقلة: \${best.split(" ").getOrNull(1) ?: "غير متاحة"}\nالتقييم: $score\nعمق التحليل: $depth"
+            "أفضل نقلة: ${best.split(" ").getOrNull(1) ?: "غير متاحة"}\nالتقييم: $score\nعمق التحليل: $depth"
         } catch (e: InterruptedException) {
             Thread.currentThread().interrupt()
             "تم إيقاف التحليل."
         } catch (e: Exception) {
-            "تعذر تشغيل Stockfish: \${e.message ?: "خطأ غير معروف"}"
+            "تعذر تشغيل Stockfish: ${e.message ?: "خطأ غير معروف"}"
         } finally {
             process?.destroyForcibly()
         }
