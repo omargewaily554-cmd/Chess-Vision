@@ -33,7 +33,7 @@ jobs:
           make -j2 build ARCH=armv8 COMP=ndk
           mkdir -p ../../app/src/main/jniLibs/arm64-v8a ../../app/src/main/assets
           cp stockfish ../../app/src/main/jniLibs/arm64-v8a/libstockfish.so
-          cp ../COPYING ../../app/src/main/assets/STOCKFISH_LICENSE.txt
+          cp ../Copying.txt ../../app/src/main/assets/STOCKFISH_LICENSE.txt
       - name: Run unit tests
         run: gradle --no-daemon testDebugUnitTest
       - name: Build debug APK
