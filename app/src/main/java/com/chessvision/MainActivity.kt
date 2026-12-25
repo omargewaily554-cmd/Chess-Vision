@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     private val resultReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == AnalysisService.ACTION_RESULT) {
-                latestAnalysisResult = intent.getStringExtra(AnalysisService.EXTRA_RESULT) ?: "انتهى التحليل دون نتيجة."
+                latestAnalysisResult.value = intent.getStringExtra(AnalysisService.EXTRA_RESULT) ?: "انتهى التحليل دون نتيجة."
             }
         }
     }
@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        var latestAnalysisResult: String? = null
+        val latestAnalysisResult = mutableStateOf<String?>(null)
     }
 }
 
@@ -84,7 +84,7 @@ private fun ChessVisionScreen() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) {
-            MainActivity.latestAnalysisResult = null
+            MainActivity.latestAnalysisResult.value = null
             result = "بدأ التحليل في الخلفية. يمكنك مغادرة التطبيق، وستظهر حالة التحليل في إشعار Chess Vision."
             AnalysisService.start(context, fen)
         } else {
