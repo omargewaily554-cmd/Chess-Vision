@@ -138,7 +138,7 @@ private fun ChessVisionScreen() {
                                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                MainActivity.latestAnalysisResult = null
+                                MainActivity.latestAnalysisResult.value = null
                                 result = "بدأ التحليل في الخلفية. يمكنك مغادرة التطبيق، وستظهر حالة التحليل في إشعار Chess Vision."
                                 AnalysisService.start(context, fen)
                             }
@@ -156,7 +156,7 @@ private fun ChessVisionScreen() {
                 }
                 OutlinedButton(
                     onClick = {
-                        (MainActivity.latestAnalysisResult ?: context.getSharedPreferences("analysis", Context.MODE_PRIVATE).getString("last_result", null))?.let { result = it }
+                        (MainActivity.latestAnalysisResult.value ?: context.getSharedPreferences("analysis", Context.MODE_PRIVATE).getString("last_result", null))?.let { result = it }
                             ?: run { result = "لا توجد نتيجة جديدة بعد. انتظر إشعار اكتمال التحليل ثم افتح التطبيق." }
                     },
                     modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp)
