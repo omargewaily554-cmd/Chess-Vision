@@ -91,6 +91,8 @@ private fun ChessVisionScreen() {
     var detectedPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var captureReport by remember { mutableStateOf("لم يتم فحص صورة بعد.") }
     var scanning by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             scanning = true
@@ -118,8 +120,6 @@ private fun ChessVisionScreen() {
             }
         }
     }
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
