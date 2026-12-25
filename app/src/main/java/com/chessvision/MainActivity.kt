@@ -83,13 +83,17 @@ private fun ChessVisionScreen() {
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) {
-            MainActivity.latestAnalysisResult.value = null
-            result = "بدأ التحليل في الخلفية. يمكنك مغادرة التطبيق، وستظهر حالة التحليل في إشعار Chess Vision."
-            AnalysisService.start(context, fen)
+        MainActivity.latestAnalysisResult.value = null
+        result = if (granted) {
+            "بدأ التحليل في الخلفية. يمكنك مغادرة التطبيق، وستظهر حالة التحليل في إشعار Chess Vision."
         } else {
-            result = "يلزم السماح بالإشعارات لعرض حالة خدمة التحليل وإتاحة إيقافها من الإشعار."
+            "بدأ التحليل رغم رفض إذن الإشعارات. قد لا يظهر إشعار Chess Vision في درج الإشعارات، لكن يمكنك العودة للتطبيق لمتابعة النتيجة."
         }
+        AnalysisService.start(context, fen)
+    }
+
+    LaunchedEffect(MainActivity.latestAnalysisResult.value) {
+        MainActivity.latestAnalysisResult.value?.let { result = it }
     }
 
     MaterialTheme(colorScheme = lightColorScheme(
