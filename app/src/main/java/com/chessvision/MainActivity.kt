@@ -1,6 +1,14 @@
 package com.chessvision
 
 import android.os.Bundle
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.SystemClock
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -79,6 +87,36 @@ private fun ChessVisionScreen() {
         mutableStateOf("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
     }
     var result by remember { mutableStateOf("أدخل وضعية FEN ثم ابدأ التحليل.") }
+    var detectedPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+    var captureReport by remember { mutableStateOf("لم يتم فحص صورة بعد.") }
+    var scanning by remember { mutableStateOf(false) }
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            scanning = true
+            captureReport = "جارٍ فحص الصورة..."
+            kotlinx.coroutines.MainScope().launch {
+                val outcome = withContext(Dispatchers.IO) {
+                    val started = SystemClock.elapsedRealtimeNanos()
+                    val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                    if (bitmap == null) null else {
+                        val detection = ChessboardImageDetector.detect(bitmap)
+                        val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+                        if (detection == null) Triple<Bitmap, Double, String>(bitmap, elapsed, "لم يتم العثور على رقعة واضحة.")
+                        else {
+                            val crop = Bitmap.createBitmap(bitmap, detection.left, detection.top, detection.width, detection.height)
+                            Triple(crop, elapsed, "تم تحديد حدود الرقعة مبدئيًا: ${detection.width}×${detection.height} بكسل. زمن الالتقاط: ${String.format(java.util.Locale.US, "%.1f", elapsed)} ms. قراءة القطع وتحويلها إلى FEN غير مفعّلين بعد.")
+                        }
+                    }
+                }
+                if (outcome == null) captureReport = "تعذر فتح الصورة."
+                else {
+                    detectedPreview = outcome.first.asImageBitmap()
+                    captureReport = outcome.third
+                }
+                scanning = false
+            }
+        }
+    }
     val context = LocalContext.current
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -120,6 +158,11 @@ private fun ChessVisionScreen() {
                     Text("السهم يوضح النقلة المقترحة: ${bestMove.take(2)} ← ${bestMove.substring(2, 4)}",
                         color = Muted, fontSize = 12.sp)
                 }
+                Text("فحص لقطة شاشة", fontWeight = FontWeight.SemiBold, color = Ink)
+                OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp)) { Text("اختيار لقطة شاشة للشطرنج") }
+                if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
+                Text(captureReport, color = Muted, fontSize = 13.sp)
+                detectedPreview?.let { Image(bitmap = it, contentDescription = "الجزء المكتشف من الرقعة", modifier = Modifier.fillMaxWidth().aspectRatio(1f)) }
                 Text("وضعية الرقعة (FEN)", fontWeight = FontWeight.SemiBold, color = Ink)
                 OutlinedTextField(
                     value = fen, onValueChange = { fen = it },
