@@ -21,7 +21,7 @@ object ChessboardImageDetector {
 
         val pixels = IntArray(w * h)
         image.getPixels(pixels, 0, w, 0, 0, w, h)
-        val minSquare = max(10, min(w, h) / 30)
+        val minSquare = max(6, min(w, h) / 60)
         val maxSquare = min(w, h) / 8
         if (maxSquare < minSquare) return null
 
