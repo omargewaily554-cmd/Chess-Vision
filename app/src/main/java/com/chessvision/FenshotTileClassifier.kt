@@ -7,12 +7,12 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import java.nio.FloatBuffer
 import kotlin.math.exp
-import kotlin.math.ln
 
 /**
- * Local 13-class tile classifier based on the MIT-licensed fenshot CNN.
+ * Local 13-class tile classifiers based on the MIT-licensed fenshot CNNs.
  * Input is a rectified, axis-aligned 8x8 board. This class does not locate
  * board corners and must not be used as a substitute for board detection.
+ * The digital and print models are averaged to improve coverage of both domains.
  */
 class FenshotTileClassifier(context: Context) : AutoCloseable {
     data class Result(
@@ -22,11 +22,20 @@ class FenshotTileClassifier(context: Context) : AutoCloseable {
     )
 
     private val environment = OrtEnvironment.getEnvironment()
-    private val session: OrtSession
+    private val sessions: List<OrtSession>
 
     init {
-        val model = context.assets.open("models/chess-tiles-v2.onnx").use { it.readBytes() }
-        session = environment.createSession(model, OrtSession.SessionOptions())
+        val digitalModel = context.assets.open("models/chess-tiles-v2.onnx").use { it.readBytes() }
+        val printModel = context.assets.open("models/chess-tiles-print-v1.onnx").use { it.readBytes() }
+        val options = OrtSession.SessionOptions()
+        sessions = try {
+            listOf(
+                environment.createSession(digitalModel, options),
+                environment.createSession(printModel, options)
+            )
+        } finally {
+            options.close()
+        }
     }
 
     fun classify(board: Bitmap): Result {
@@ -64,12 +73,16 @@ class FenshotTileClassifier(context: Context) : AutoCloseable {
             longArrayOf(64, 1024)
         )
         tensor.use { inputTensor ->
-            session.run(mapOf(session.inputNames.first() to inputTensor)).use { outputs ->
-                val output = outputs.iterator().next().value as OnnxTensor
-                val values = FloatArray(64 * 13)
-                output.floatBuffer.get(values)
-                return decode(values)
+            val predictions = sessions.map { session ->
+                session.run(mapOf(session.inputNames.first() to inputTensor)).use { outputs ->
+                    val output = outputs.iterator().next().value as OnnxTensor
+                    FloatArray(64 * 13).also { output.floatBuffer.get(it) }
+                }
             }
+            val averaged = FloatArray(64 * 13) { index ->
+                predictions.sumOf { it[index].toDouble() }.div(predictions.size).toFloat()
+            }
+            return decode(averaged)
         }
     }
 
@@ -85,7 +98,7 @@ class FenshotTileClassifier(context: Context) : AutoCloseable {
 
             var bestClass = 0
             var bestProbability = Float.NEGATIVE_INFINITY
-            if (sum in 0.98..1.02 && values.slice(offset until offset + 13).all { it >= 0f }) {
+            if (sum in 0.98..1.02 && (0 until 13).all { values[offset + it] >= 0f }) {
                 for (c in 0 until 13) {
                     if (values[offset + c] > bestProbability) {
                         bestProbability = values[offset + c]
@@ -129,6 +142,6 @@ class FenshotTileClassifier(context: Context) : AutoCloseable {
     }
 
     override fun close() {
-        session.close()
+        sessions.forEach { it.close() }
     }
 }
