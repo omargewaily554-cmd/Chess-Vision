@@ -46,6 +46,9 @@ jobs:
             https://raw.githubusercontent.com/scoriiu/fenshot/main/packages/fenshot/model/chess-tiles-v2.onnx \\
             -o app/src/main/assets/models/chess-tiles-v2.onnx
           curl --fail --location --retry 3 \\
+            https://raw.githubusercontent.com/scoriiu/fenshot/main/packages/fenshot/model/chess-tiles-print-v1.onnx \\
+            -o app/src/main/assets/models/chess-tiles-print-v1.onnx
+          curl --fail --location --retry 3 \\
             https://raw.githubusercontent.com/scoriiu/fenshot/main/packages/fenshot/LICENSE \\
             -o app/src/main/assets/models/FENSHOT-LICENSE.txt
       - name: Run unit tests
