@@ -50,6 +50,8 @@ private val Ink = Color(0xFF171717)
 private val Paper = Color(0xFFF1EEE5)
 private val Muted = Color(0xFF77736B)
 
+private data class ScanOutcome(val preview: Bitmap, val elapsedMs: Double, val report: String, val placement: String? = null)
+
 class MainActivity : ComponentActivity() {
     private val resultReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -90,6 +92,7 @@ private fun ChessVisionScreen() {
     var result by remember { mutableStateOf("أدخل وضعية FEN ثم ابدأ التحليل.") }
     var detectedPreview by remember { mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
     var captureReport by remember { mutableStateOf("لم يتم فحص صورة بعد.") }
+    var detectedPlacement by remember { mutableStateOf<String?>(null) }
     var scanning by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -103,18 +106,40 @@ private fun ChessVisionScreen() {
                     val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                     if (bitmap == null) null else {
                         val detection = ChessboardImageDetector.detect(bitmap)
-                        val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
-                        if (detection == null) Triple<Bitmap, Double, String>(bitmap, elapsed, "لم يتم العثور على رقعة واضحة.")
-                        else {
+                        if (detection == null) {
+                            val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+                            ScanOutcome(bitmap, elapsed, "لم يتم العثور على رقعة واضحة.")
+                        } else {
                             val crop = Bitmap.createBitmap(bitmap, detection.left, detection.top, detection.width, detection.height)
-                            Triple(crop, elapsed, "تم تحديد حدود الرقعة مبدئيًا: ${detection.width}×${detection.height} بكسل. زمن الالتقاط: ${String.format(java.util.Locale.US, "%.1f", elapsed)} ms. قراءة القطع وتحويلها إلى FEN غير مفعّلين بعد.")
+                            val recognition = FenshotTileClassifier(context).use { it.classify(crop) }
+                            val elapsed = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
+                            val whiteKings = recognition.placement.count { it == 'K' }
+                            val blackKings = recognition.placement.count { it == 'k' }
+                            val plausible = whiteKings == 1 && blackKings == 1
+                            val reliable = recognition.minConfidence >= 0.70f && plausible
+                            val report = buildString {
+                                append("تم تحديد شبكة 8×8 ثم تصنيف الخانات محليًا. الزمن الكلي: ")
+                                append(String.format(java.util.Locale.US, "%.1f", elapsed))
+                                append(" ms. أقل ثقة: ")
+                                append(String.format(java.util.Locale.US, "%.2f", recognition.minConfidence))
+                                append(" · متوسط الثقة: ")
+                                append(String.format(java.util.Locale.US, "%.2f", recognition.meanConfidence))
+                                append(if (reliable) " · القراءة اجتازت فحص الثقة الأولي." else " · القراءة غير موثوقة؛ راجع الخانات يدويًا.")
+                                append("\\nترميز القطع: ")
+                                append(recognition.placement)
+                                append("\\nاتجاه الرقعة وصاحب الدور لم يتم تأكيدهما بعد.")
+                            }
+                            ScanOutcome(crop, elapsed, report, recognition.placement)
                         }
                     }
                 }
-                if (outcome == null) captureReport = "تعذر فتح الصورة."
-                else {
-                    detectedPreview = outcome.first.asImageBitmap()
-                    captureReport = outcome.third
+                if (outcome == null) {
+                    captureReport = "تعذر فتح الصورة."
+                    detectedPlacement = null
+                } else {
+                    detectedPreview = outcome.preview.asImageBitmap()
+                    captureReport = outcome.report
+                    detectedPlacement = outcome.placement
                 }
                 scanning = false
             }
@@ -164,6 +189,7 @@ private fun ChessVisionScreen() {
                 OutlinedButton(onClick = { imagePicker.launch("image/*") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(6.dp)) { Text("اختيار لقطة شاشة للشطرنج") }
                 if (scanning) LinearProgressIndicator(Modifier.fillMaxWidth())
                 Text(captureReport, color = Muted, fontSize = 13.sp)
+                detectedPlacement?.let { Text("FEN placement المكتشف: $it", color = Ink, fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
                 detectedPreview?.let { Image(bitmap = it, contentDescription = "الجزء المكتشف من الرقعة", modifier = Modifier.fillMaxWidth().aspectRatio(1f)) }
                 Text("وضعية الرقعة (FEN)", fontWeight = FontWeight.SemiBold, color = Ink)
                 OutlinedTextField(
