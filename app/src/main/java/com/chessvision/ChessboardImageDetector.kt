@@ -13,7 +13,7 @@ object ChessboardImageDetector {
     data class Rect(val left: Int, val top: Int, val width: Int, val height: Int)
 
     fun detect(source: Bitmap): Rect? {
-        val scale = min(1.0, 320.0 / max(source.width, source.height))
+        val scale = min(1.0, 240.0 / max(source.width, source.height))
         val w = max(1, (source.width * scale).toInt())
         val h = max(1, (source.height * scale).toInt())
         val image = if (w != source.width || h != source.height)
@@ -21,7 +21,7 @@ object ChessboardImageDetector {
 
         val pixels = IntArray(w * h)
         image.getPixels(pixels, 0, w, 0, 0, w, h)
-        val minSquare = max(12, min(w, h) / 30)
+        val minSquare = max(10, min(w, h) / 30)
         val maxSquare = min(w, h) / 8
         if (maxSquare < minSquare) return null
 
@@ -32,7 +32,7 @@ object ChessboardImageDetector {
 
         // Sample four off-centre points per square to reduce interference from piece silhouettes.
         for (s in minSquare..maxSquare) {
-            val step = max(2, s / 9)
+            val step = max(3, s / 5)
             val xLimit = w - 8 * s
             val yLimit = h - 8 * s
             if (xLimit < 0 || yLimit < 0) continue
