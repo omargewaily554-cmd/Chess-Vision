@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.Image
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -94,7 +95,7 @@ private fun ChessVisionScreen() {
         if (uri != null) {
             scanning = true
             captureReport = "جارٍ فحص الصورة..."
-            kotlinx.coroutines.MainScope().launch {
+            scope.launch {
                 val outcome = withContext(Dispatchers.IO) {
                     val started = SystemClock.elapsedRealtimeNanos()
                     val bitmap = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
@@ -118,6 +119,7 @@ private fun ChessVisionScreen() {
         }
     }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
