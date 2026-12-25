@@ -16,12 +16,13 @@ object StockfishEngine {
         engineDir.mkdirs()
         try {
             val children = context.assets.list("engine") ?: emptyArray()
+            if (children.none { it.endsWith(".nnue", ignoreCase = true) }) {
+                return "ملفات شبكة Stockfish غير موجودة داخل التطبيق."
+            }
             for (child in children) {
                 val target = File(engineDir, child)
-                if (!target.exists()) {
-                    context.assets.open("engine/$child").use { input ->
-                        target.outputStream().use { output -> input.copyTo(output) }
-                    }
+                context.assets.open("engine/$child").use { input ->
+                    target.outputStream().use { output -> input.copyTo(output) }
                 }
             }
         } catch (_: Exception) {
@@ -60,11 +61,22 @@ object StockfishEngine {
             }
 
             send("uci")
-            readUntil("uciok", 5000)
+            val uciHandshake = readUntil("uciok", 15000)
+            if (uciHandshake.none { it.trim() == "uciok" }) {
+                return "محرك Stockfish لم يكمل تهيئة UCI."
+            }
             send("isready")
-            readUntil("readyok", 5000)
+            val initialReady = readUntil("readyok", 10000)
+            if (initialReady.none { it.trim() == "readyok" }) {
+                return "محرك Stockfish لم يصبح جاهزًا للتحليل."
+            }
             send("setoption name Threads value 2")
             send("setoption name Hash value 96")
+            send("isready")
+            val optionsReady = readUntil("readyok", 5000)
+            if (optionsReady.none { it.trim() == "readyok" }) {
+                return "محرك Stockfish لم يستجب لإعدادات التحليل."
+            }
             send("position fen ${fen.trim()}")
             send("go movetime 1800")
             val output = readUntil("bestmove", 9000)
